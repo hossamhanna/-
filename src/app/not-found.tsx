@@ -1,0 +1,1 @@
+export default function NotFound(){return <main className="wrap page"><div className="empty"><div className="eyebrow center">وَقَار | WAQAR</div><h1>الصفحة غير موجودة</h1><p>يمكنك العودة إلى المتجر لاكتشاف المجموعة.</p><a className="btn dark" href="/">العودة إلى الرئيسية</a></div></main>}

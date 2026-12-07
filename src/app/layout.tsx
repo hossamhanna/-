@@ -1,0 +1,3 @@
+import type {Metadata,Viewport} from 'next';import type {ReactNode} from 'react';import './globals.css';import './admin.css';
+export const metadata:Metadata={title:'وَقَار | WAQAR',description:'أزياء رجالية بهوية يمنية',icons:{icon:'/images/waqar-original.jpg'},verification:{google:process.env.GOOGLE_SITE_VERIFICATION||undefined}};export const viewport:Viewport={width:'device-width',initialScale:1,themeColor:'#172c3b'};
+export default function RootLayout({children}:{children:ReactNode}){return <html lang="ar" dir="rtl"><head><link rel="preload" href="/fonts/tajawal-700.ttf" as="font" type="font/ttf" crossOrigin="anonymous"/></head><body>{children}</body></html>}

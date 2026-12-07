@@ -1,0 +1,3 @@
+import {readFile} from 'node:fs/promises';import path from 'node:path';
+// Next production indexes public files at startup. Serve newly uploaded media immediately.
+export const dynamic='force-dynamic';export async function GET(_r:Request,{params}:{params:Promise<{file:string}>}){const {file}=await params;if(!/^[a-f0-9-]{36}\.webp$/.test(file))return new Response(null,{status:404});try{const bytes=await readFile(path.join(process.cwd(),'public','uploads',file));return new Response(new Uint8Array(bytes),{headers:{'Content-Type':'image/webp','X-Content-Type-Options':'nosniff','Cache-Control':'public, max-age=31536000, immutable'}})}catch{return new Response(null,{status:404})}}
