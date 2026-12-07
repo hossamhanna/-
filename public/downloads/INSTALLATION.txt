@@ -1,0 +1,46 @@
+وَقَار | WAQAR — دليل التثبيت
+=============================
+اختر نسخة واحدة لكل نطاق وقاعدة بيانات. النسخ مستقلة ولا تستخدم قاعدة بيانات موحدة. لا تجمع ملفات WordPress وPHP وNext داخل htdocs.
+
+أولاً: Next.js + PostgreSQL
+• فك WAQAR-NEXTJS.zip في مجلد مستقل. الملفات في جذر الأرشيف. يلزم Node.js 22 LTS وnpm وPostgreSQL متاح للخادم، ومساحة تخزين قابلة للكتابة لصور المنتجات.
+• انسخ .env.example إلى .env. اضبط DATABASE_URL بسلسلة اتصال قاعدة PostgreSQL التي تملكها. اضبط APP_URL بعنوان الموقع الفعلي بلا شرطة أخيرة، مثل http://localhost:3000 للتطوير أو أصل HTTPS للإنتاج. لا تضع أسراراً في مستودع عام.
+• من مجلد المشروع نفّذ: npm ci
+• على قاعدة جديدة فارغة فقط: npx drizzle-kit push
+• ثم: npx tsx scripts/seed.ts
+هذا يدخل الكتالوج التجريبي مرة واحدة باستخدام onConflictDoNothing. لا يضيف حساب مدير. المخطط في src/db/schema.ts وطبقة الاتصال في src/db/index.ts. في الإنتاج، راجع تغييرات المخطط وخذ نسخة احتياطية قبل التطبيق، واستعمل ترحيلات مدارة عند التطوير اللاحق.
+• لتشغيل التطوير: npm run dev، ثم افتح http://localhost:3000 .
+• لإنشاء مدير أول: في جلسة طرفية خاصة صدّر ADMIN_EMAIL لبريدك، واقرأ كلمة المرور دون إظهارها مثلاً في Bash: read -rs ADMIN_PASSWORD; export ADMIN_PASSWORD . اختر كلمة مرور عشوائية خاصة لا تقل عن 12 حرفاً. نفذ npx tsx scripts/admin.ts ثم unset ADMIN_PASSWORD ADMIN_EMAIL . لا توجد نقطة تثبيت عامة في نسخة Next. لا تكتب كلمة المرور في برنامج واجهة أو في مستند عام. البريد لا يُعلّم مؤكداً بلا رمز فعلي.
+• تحقق: npx next typegen ، ثم npm exec tsc -- --noEmit --pretty false ، ثم npm run build . شغّل الإنتاج عبر npm run start خلف HTTPS / reverse proxy أو منصة تدعم Next.js App Router وNode runtime وPostgreSQL.
+• المحتوى الديناميكي يتطلب اتصال قاعدة؛ لا تدعم هذه النسخة static export للمتجر. لا تحتاج لتعديل package.json يدوياً. الحزم مثبتة في package-lock.json. احتفظ بـ public/uploads على قرص دائم ولا تعتمد على قرص مؤقت لمنصة serverless. للمشاركة بين خوادم متعددة استخدم مجلداً مشتركاً أو نفذ مخزن كائنات خلف خدمة رفع الصور.
+• GET /api/health يفحص الاتصال بـ PostgreSQL؛ افحص أيضاً الرئيسية والشراء، لأن فحص الصحة وحده لا يثبت استيراد الكتالوج.
+• prod: عيّن LOCK_FRAMING=1 إذا لم تكن تعرض الموقع في معاينة مضمّنة. اربط نطاقك بـ Google Search Console وأدخل GOOGLE_SITE_VERIFICATION وقدّم /sitemap.xml. robots.txt وOpen Graph وبيانات Schema متاحة. لا توجد خرائط أو عناوين مكانية مختلقة.
+
+إعداد SMTP في Next
+SMTP_HOST، SMTP_PORT (مثلاً 587 وفق مزودك)، SMTP_USERNAME، SMTP_PASSWORD، SMTP_ENCRYPTION=tls لـ STARTTLS أو ssl للتشفير الضمني، وMAIL_FROM عنوان مُصرح به للإرسال. لا توجد مفاتيح بريد ضمن الحزمة. بعد تعديل البيئة أعد التشغيل. التسجيل يحفظ الحساب غير مؤكد، ويرسل رمزاً عند توفر SMTP. إذا لم ينجح الإرسال، اطلب رمزاً من «حسابي / أمان الحساب» بعد حل الإعدادات. لا يعتمد الطلب الأساسي على البريد. راجع قيود الرموز في SECURITY.txt.
+
+إعداد OAuth في Next
+GOOGLE_CLIENT_ID وGOOGLE_CLIENT_SECRET من تطبيق Web application في Google Cloud. أضف بالضبط APP_URL/api/oauth/google إلى Authorized redirect URIs. اضبط consent screen والحسابات التجريبية عند الحاجة.
+FACEBOOK_APP_ID وFACEBOOK_APP_SECRET من Meta for Developers. أضف APP_URL/api/oauth/facebook إلى Valid OAuth redirect URIs واضبط email وpublic_profile وحالة التطبيق. لا تُعرض أزرار بلا إعداد، ولا تخرج الأسرار إلى Client Components. لا تدّعي لوحة الإدارة أن التكامل اجتاز الاختبار لمجرد إدخال بيانات الاعتماد.
+
+بنية Next
+src/app/[[...path]]/page.tsx — الصفحات العربية وSEO والرندر الخادمي.
+src/components — الصفحة الرئيسية، المنتجات، السلة، الحساب، الإدارة.
+src/app/api/action — عمليات إنشاء الطلبات والحسابات والإدارة والتحقق.
+src/app/api/oauth/[provider] — التدفق الرسمي للمصادقة.
+src/app/api/upload وsrc/app/uploads/[file] — رفع الملفات وتقديمها بأمان.
+src/db — اتصال Drizzle ومخطط PostgreSQL.
+src/lib — الأنواع، الكتالوج التجريبي، الأمان والبريد.
+public/images وpublic/fonts — صور محلية وخط Tajawal مع رخصته.
+scripts/seed.ts وscripts/admin.ts — التهيئة الخاصة بالمالك.
+
+ثانياً: PHP + MySQL لاستضافة InfinityFree
+راجع INFINITYFREE-UPLOAD-GUIDE.txt. حزمة WAQAR-INFINITYFREE.zip تحتوي index.php مباشرة في جذرها. config/database.php هو ملف إعداد القاعدة والخدمات. استورد waqar.sql وأنشئ المدير عبر المثبّت المحمي ثم احذفه. لا يتطلب التشغيل npm أو Composer أو PostgreSQL. ملفات JavaScript مجمّعة مسبقاً وتعمل في المتصفح، وتُنفّذ عمليات الشراء والصلاحيات على خادم PHP.
+
+ثالثاً: WordPress + WooCommerce
+فك WAQAR-WORDPRESS.zip واتبع WORDPRESS-GUIDE.txt. يتضمن الإصدار النواة وWooCommerce والقالب وملحق وَقَار دون wp-config.php أو سجلات اختبار. يمكن أيضاً تثبيت القالب والملحق المرفقين كملفين مستقلين على WordPress قائم. أنشئ قاعدة MySQL جديدة لوردبريس؛ لا تستورد waqar.sql فهو خاص بنسخة PHP فقط.
+
+الهوية والأصول
+حُفظ الشعار المطلوب من https://cdn.imagetourls.com/uploads/tyImg/1cF25rG74.jpg كملف public/images/waqar-original.jpg دون إعادة رسم أو تغيير الملف الأصلي. يُعرض بصندوق محافظ على النسب وتأثير دوران خفيف وإضاءة. صور الحملة والمنتجات صور تجريبية مولّدة لهذا المشروع وليست صور مخزون موثق. المقاسات والأسعار والمدن والرسوم قابلة للتعديل. لا توجد عطور أو بخور أو مستحضرات عناية في الكتالوج.
+
+تحديث: يمكن إدخال مفاتيح Google وFacebook من لوحة الإدارة بدل ملف البيئة، وتبقى متغيرات البيئة ذات أولوية إن وُجدت. عند غياب APP_URL يُستخدم العنوان المحفوظ مع المفاتيح لبناء عنوان العودة. لم تعد نماذج التسجيل والدخول تتطلب ضبط APP_URL لتعمل.
